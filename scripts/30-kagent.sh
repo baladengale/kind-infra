@@ -280,7 +280,7 @@ helm upgrade --install kagent "$KAGENT_CHART_TGZ" \
   --set harnesses.enabled=true \
   --set harnesses.kagent.enabled=true \
   --set harnesses.codex.enabled=false \
-  --set harnesses.claude.enabled=false \
+  --set harnesses.claude.enabled=true \
   --set examples.enabled=false \
   --set examples.platformAgent.enabled=false \
   --set controller.substrateClientCertificate.enabled=true \

@@ -59,7 +59,7 @@ metadata:
   namespace: kagent
 spec:
   harnessRef:
-    name: kagent-default
+    name: claude-default
   template:
     ref:
       name: kubernetes
