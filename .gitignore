@@ -16,3 +16,4 @@ backups/
 
 # local test manifests that carry live API keys — never commit
 kagent/test-agent-glm.yaml
+.zcode/

@@ -30,11 +30,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 STRATA_NS=${STRATA_NS:-$GW_NS}
 STRATA_SVC=${STRATA_SVC:-strata-bridge}
 STRATA_PORT=${STRATA_PORT:-8080}
-# Docker Desktop's internal host-gateway — stable, but discover it from the
-# node instead of hardcoding (falls back to the well-known address).
-STRATA_HOST_IP=${STRATA_HOST_IP:-$(docker exec "${KIND_CLUSTER_NAME}-control-plane" \
-  getent hosts host.docker.internal 2>/dev/null | awk '{print $1}' | head -1)}
-STRATA_HOST_IP=${STRATA_HOST_IP:-192.168.65.254}
+# The Mac's IP as seen from the cluster — Docker Desktop's internal
+# host-gateway under kind, the vmnet gateway under apple (see
+# host_gateway_ip in common.sh; kind falls back to the well-known address).
+STRATA_HOST_IP=${STRATA_HOST_IP:-$(host_gateway_ip)}
+if ! is_apple; then
+  STRATA_HOST_IP=${STRATA_HOST_IP:-192.168.65.254}
+fi
+[[ -n "$STRATA_HOST_IP" ]] || die "Cannot discover the Mac host IP from the cluster (set STRATA_HOST_IP=...)."
 
 say "Strata model-service bridge (strata.$DOMAIN -> host ${STRATA_HOST_IP}:${STRATA_PORT})"
 
@@ -99,6 +102,12 @@ case "$health" in
     die "strata.$DOMAIN reached the engine but it refused the Host header — add \"allowed_hosts\": [\"strata.internal\"] to ~/workspace/Strata/strata-q2_0.json and restart: strata launch --stop && strata launch --model q2_0 --yes --no-tui"
     ;;
   *)
+    if is_apple; then
+      warn "strata.$DOMAIN health check failed (${health:-no answer})."
+      warn "Under apple the node VMs reach the Mac at ${STRATA_HOST_IP} — the engine must listen there,"
+      warn "not only on 127.0.0.1:8080 (check the Strata launch config listen address)."
+      exit 1
+    fi
     die "strata.$DOMAIN health check failed (${health:-no answer}) — engine up? kubectl -n ${STRATA_NS} get httproute,endpointslice"
     ;;
 esac

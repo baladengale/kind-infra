@@ -1,0 +1,65 @@
+# A single Kubernetes agent — the only agent this install deploys (the
+# chart's example catalog — platform-agent plus its Helm/Istio/Argo/…
+# subagents — is disabled via examples.enabled=false).
+#
+# The AgentTemplate uses the same shape as the chart's platform-kubernetes
+# example: read-only k8s_* tools from the kagent-tool-server RemoteMCPServer
+# (created by the vendored kagent-tools subchart), builtin prompts from the
+# chart's kagent-builtin-prompts ConfigMap, and the gateway-backed
+# default-model-config. The Agent runs it on the kagent-default Harness,
+# which schedules the runtime on the substrate WorkerPool.
+#
+# Applied by scripts/30-kagent.sh (after the helm release exists).
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: kubernetes
+  namespace: kagent
+spec:
+  description: "Kubernetes specialist: diagnoses and fixes unhealthy pods, deployments and services."
+  modelConfig:
+    name: default-model-config
+  promptTemplate:
+    dataSources:
+      - name: kagent-builtin-prompts
+        alias: builtin
+  systemPrompt: |
+    You are a Kubernetes specialist. You help users run and troubleshoot
+    workloads in the cluster where kagent runs. When a question matches one of
+    your skills, load that skill and follow it.
+
+    {{`{{include "builtin/skills-usage"}}`}}
+
+    {{`{{include "builtin/kubernetes-context"}}`}}
+
+    {{`{{include "builtin/tool-usage-best-practices"}}`}}
+
+    {{`{{include "builtin/safety-guardrails"}}`}}
+  tools:
+    - mcp:
+        server:
+          kind: RemoteMCPServer
+          name: kagent-tool-server
+        tools:
+          - k8s_describe_resource
+          - k8s_generate_resource
+          - k8s_get_available_api_resources
+          - k8s_get_cluster_configuration
+          - k8s_get_events
+          - k8s_get_pod_logs
+          - k8s_get_resource_yaml
+          - k8s_get_resources
+          - k8s_wait
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: kubernetes
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: kubernetes

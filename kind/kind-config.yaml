@@ -44,3 +44,10 @@ nodes:
   - containerPort: 8443
     hostPort: 443
     protocol: TCP
+  # GPT Researcher shared reports: the macOS outputs folder is bind-mounted
+  # into the node so pods can hostPath-mount it (cluster/deploy/deployment.yaml
+  # in ../gpt-researcher). extraMounts are fixed at node creation — changing
+  # them requires a cluster recreate (make delete-cluster + make all).
+  extraMounts:
+  - hostPath: /Users/bala/workspace/gpt-researcher/outputs
+    containerPath: /mnt/gpt-researcher-outputs

@@ -1,0 +1,21 @@
+# GPT Researcher (UI + API) on the Gateway: https://research.internal
+# through the Gateway on 443 (scripts/91-research.sh).
+#
+# Plain YAML — no variables: kubectl apply -f manifests/research-route.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: research
+  namespace: research
+  labels:
+    app.kubernetes.io/managed-by: kind-infra
+spec:
+  parentRefs:
+  - name: kind-infra
+    namespace: agentgateway-system
+  hostnames:
+  - research.internal
+  rules:
+  - backendRefs:
+    - name: gpt-researcher
+      port: 3000

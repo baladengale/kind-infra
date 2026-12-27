@@ -11,14 +11,16 @@
 #  3. port-free registry route + certs.d bypass    (50-registry.sh)
 #  4. personal site: build, kind load,
 #     manifests + route                            (90-site.sh)
-#  5. OIE Hub route (Mac host bridge)              (95-hub.sh)
-#  6. Strata model-service route (Mac host bridge) (96-strata.sh)
-#  7. [SUBSTRATE_ENABLED=true] Agent Substrate
+#  5. GPT Researcher: build + push + deploy +
+#     route                                        (91-research.sh)
+#  6. OIE Hub route (Mac host bridge)              (95-hub.sh)
+#  7. Strata model-service route (Mac host bridge) (96-strata.sh)
+#  8. [SUBSTRATE_ENABLED=true] Agent Substrate
 #     platform (ate-system)                        (85-substrate.sh)
-#  8. kagent: mirror/build images, helm install,
+#  9. kagent: mirror/build images, helm install,
 #     UI + MCP route                               (80-kagent.sh)
-#  9. AgentGateway LLM router re-apply             (35-agentgateway-llm.sh)
-# 10. [SUBSTRATE_ENABLED=true] sample agent        (87-kagent-samples.sh)
+# 10. AgentGateway LLM router re-apply             (35-agentgateway-llm.sh)
+# 11. [SUBSTRATE_ENABLED=true] sample agent        (87-kagent-samples.sh)
 #
 # Every step is idempotent — re-run to converge after a change. DNS
 # (`make dns-install`) is one-time machine-level setup with sudo and is NOT
@@ -35,8 +37,8 @@ set -a; . "$ROOT_DIR/.env"; set +a
 [[ -n "${ANTHROPIC_API_KEY:-}" ]] \
   || die "ANTHROPIC_API_KEY not set in $ROOT_DIR/.env — fill it in (see README)."
 
-total=8
-[[ "$SUBSTRATE_ENABLED" = "true" ]] && total=10
+total=9
+[[ "$SUBSTRATE_ENABLED" = "true" ]] && total=11
 step=0
 next() { step=$((step + 1)); say "Step $step/$total: $*"; }
 
@@ -51,6 +53,8 @@ bash "$ROOT_DIR/scripts/50-registry.sh"
 # substrate + kagent tail below is still building.
 next "personal site (build, load, manifests, route)..."
 bash "$ROOT_DIR/scripts/90-site.sh"
+next "GPT Researcher (build, push, deploy, route)..."
+bash "$ROOT_DIR/scripts/91-research.sh"
 next "OIE Hub route (Mac-hosted Hub via host bridge)..."
 bash "$ROOT_DIR/scripts/95-hub.sh"
 next "Strata model-service route (Mac-hosted engine via host bridge)..."
@@ -87,6 +91,7 @@ say "All up:"
 ok "kagent UI + MCP    https://kagent.${DOMAIN}"
 ok "kagent CLI/TUI API http://kagent-api.${DOMAIN}  (kagent_url in ~/.kagent/config.yaml)"
 ok "personal site      https://baladengale.${DOMAIN}"
+ok "GPT Researcher     https://research.${DOMAIN}  (UI + API; key from ../gpt-researcher/.env)"
 ok "OIE Hub            http://hub.${DOMAIN}  (Mac LaunchAgent via host bridge)"
 ok "Strata model       https://strata.${DOMAIN}/v1  (Mac engine via host bridge; Anthropic apps: https://strata.${DOMAIN})"
 ok "registry           https://kind-registry.${DOMAIN}  (docker push kind-registry.${DOMAIN}/img:tag)"

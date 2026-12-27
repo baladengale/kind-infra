@@ -1,0 +1,15 @@
+# Default ModelConfig for classic kagent (v1alpha2) — direct to Z.AI's
+# Anthropic-compatible endpoint. The key lives in secret kagent-anthropic
+# (created by scripts/30-kagent.sh from ANTHROPIC_ZAI_AUTH_TOKEN).
+apiVersion: kagent.dev/v1alpha2
+kind: ModelConfig
+metadata:
+  name: default-model-config
+  namespace: kagent
+spec:
+  provider: Anthropic
+  model: glm-5.3-flash
+  apiKeySecret: kagent-anthropic
+  apiKeySecretKey: ANTHROPIC_API_KEY
+  anthropic:
+    baseUrl: https://api.z.ai/api/anthropic

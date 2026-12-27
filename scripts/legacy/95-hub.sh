@@ -22,11 +22,15 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 HUB_NS=${HUB_NS:-$GW_NS}
 HUB_SVC=${HUB_SVC:-oie-hub-bridge}
 HUB_PORT=${HUB_PORT:-8765}
-# Docker Desktop's internal host-gateway — stable, but discover it from the
-# node instead of hardcoding (falls back to the well-known address).
-HUB_HOST_IP=${HUB_HOST_IP:-$(docker exec "${KIND_CLUSTER_NAME}-control-plane" \
-  getent hosts host.docker.internal 2>/dev/null | awk '{print $1}' | head -1)}
-HUB_HOST_IP=${HUB_HOST_IP:-192.168.65.254}
+# The Mac's IP as seen from the cluster — Docker Desktop's internal
+# host-gateway under kind, the vmnet gateway under apple (discover both from
+# the node, see host_gateway_ip in common.sh; kind falls back to the
+# well-known 192.168.65.254).
+HUB_HOST_IP=${HUB_HOST_IP:-$(host_gateway_ip)}
+if ! is_apple; then
+  HUB_HOST_IP=${HUB_HOST_IP:-192.168.65.254}
+fi
+[[ -n "$HUB_HOST_IP" ]] || die "Cannot discover the Mac host IP from the cluster (set HUB_HOST_IP=...)."
 
 say "OIE Hub bridge (hub.$DOMAIN -> host ${HUB_HOST_IP}:${HUB_PORT})"
 
@@ -78,5 +82,11 @@ code="$(curl -s -o /dev/null -w '%{http_code}' -m 8 "http://hub.${DOMAIN}/health
 if [[ "$code" == "200" ]]; then
   ok "OIE Hub        http://hub.${DOMAIN}   (host bridge -> ${HUB_HOST_IP}:${HUB_PORT})"
 else
+  if is_apple; then
+    warn "hub.${DOMAIN} health check failed (HTTP ${code:-none})."
+    warn "Under apple the node VMs reach the Mac at ${HUB_HOST_IP} — the Hub must listen there,"
+    warn "not only on 127.0.0.1:8765 (check the com.oie.hub LaunchAgent ListenStream address)."
+    exit 1
+  fi
   die "hub.${DOMAIN} health check failed (HTTP ${code:-none}) — see deploy/README.md §4"
 fi
