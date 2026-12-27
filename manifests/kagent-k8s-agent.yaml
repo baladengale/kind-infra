@@ -63,3 +63,17 @@ spec:
   template:
     ref:
       name: kubernetes
+---
+# Same AgentTemplate on the Go ADK runtime — kept alongside the claude
+# harness agent for side-by-side comparison of the two engines.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: kubernetes-adk
+  namespace: kagent
+spec:
+  harnessRef:
+    name: kagent-default
+  template:
+    ref:
+      name: kubernetes
