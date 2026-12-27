@@ -89,7 +89,11 @@ if [[ ! -x "$KAGENT_CLI" ]]; then
   chmod +x "$KAGENT_CLI"
 fi
 
-cli() { "$KAGENT_CLI" --api-url "$API_URL" --ca-file "$ROOT_DIR/certs/rootCA.pem" "$@"; }
+# Both flags are required: agent list goes to the API, but agent invoke
+# dispatches through the A2A gateway URL — which otherwise defaults to
+# localhost:8083 and only "works" when a stray port-forward happens to exist.
+cli() { "$KAGENT_CLI" --api-url "$API_URL" --gateway-url "$API_URL" \
+  --ca-file "$ROOT_DIR/certs/rootCA.pem" "$@"; }
 if ! cli agent list >/dev/null 2>&1; then
   step_fail "kagent API unreachable at ${API_URL} — is the kagent-api route up?"
 elif ! cli agent list 2>/dev/null | grep -q "kubernetes"; then
